@@ -26,32 +26,32 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const router = useRouter();
   const { logout } = useAdminAuth();
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<AdminPostcard[]>([]);
-  const [searching, setSearching] = useState(false);
-
-  useEffect(() => {
+  // Al cerrarse, el buscador se vacía (se ajusta al pintar, no en un efecto).
+  const [abiertoPrevio, setAbiertoPrevio] = useState(open);
+  if (open !== abiertoPrevio) {
+    setAbiertoPrevio(open);
     if (!open) setQuery('');
-  }, [open]);
+  }
+
+  // Se busca a partir de dos letras; mientras llega la respuesta se ven las de antes.
+  const busqueda = query.trim().length >= 2 ? query : '';
+  const [encontrado, setEncontrado] = useState<{ para: string; postales: AdminPostcard[] }>({ para: '', postales: [] });
+  const results = busqueda ? encontrado.postales : [];
+  const searching = busqueda !== '' && encontrado.para !== busqueda;
 
   useEffect(() => {
-    if (!query.trim() || query.trim().length < 2) {
-      setResults([]);
-      return;
-    }
+    if (!busqueda) return;
     let cancelled = false;
-    setSearching(true);
     const t = setTimeout(async () => {
-      const res = await api.listPostcards({ search: query, limit: 6 });
+      const res = await api.listPostcards({ search: busqueda, limit: 6 });
       if (cancelled) return;
-      setResults(res.data?.postcards ?? []);
-      setSearching(false);
+      setEncontrado({ para: busqueda, postales: res.data?.postcards ?? [] });
     }, 200);
     return () => {
       cancelled = true;
       clearTimeout(t);
-      setSearching(false);
     };
-  }, [query]);
+  }, [busqueda]);
 
   const navItems: CommandItem[] = useMemo(
     () => [

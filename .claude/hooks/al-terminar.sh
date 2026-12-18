@@ -5,7 +5,7 @@
 # Exit 0 = todo bien (o nada que comprobar); exit 2 = hay que arreglar algo.
 # Solo van las comprobaciones que pasaban al instalarlo (18-dic-2026).
 
-COMPROBACIONES=("pnpm -s typecheck")
+COMPROBACIONES=("pnpm -s lint" "pnpm -s typecheck")
 
 cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 

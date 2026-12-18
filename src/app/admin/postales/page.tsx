@@ -23,7 +23,6 @@ export default function PostalesPage() {
   const router = useRouter();
   const userIdFilter = searchParams.get('userId') || undefined;
   const [data, setData] = useState<PostcardListResponse | null>(null);
-  const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
   const [status, setStatus] = useState<StatusFilter>('all');
@@ -40,33 +39,50 @@ export default function PostalesPage() {
   const [deletePostcard, setDeletePostcard] = useState<AdminPostcard | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const fetchData = useCallback(async (silent = false) => {
-    if (silent) setRefreshing(true);
-    else setLoading(true);
+  // Al cambiar un filtro se vuelve a la página 1, en el mismo pintado.
+  const filtros = `${status}|${search}|${sortBy}|${limit}`;
+  const [filtrosPrevios, setFiltrosPrevios] = useState(filtros);
+  if (filtros !== filtrosPrevios) {
+    setFiltrosPrevios(filtros);
+    setPage(1);
+  }
 
-    const res = await api.listPostcards({
-      page,
-      limit,
-      status,
-      search: search.trim() || undefined,
-      sortBy,
-      sortDir: sortBy === 'title' ? 'asc' : 'desc',
-      userId: userIdFilter,
-    });
+  // Está cargando mientras la lista que se ve no es la de los filtros actuales.
+  const consulta = `${page}|${limit}|${status}|${search}|${sortBy}|${userIdFilter ?? ''}`;
+  const [consultaCargada, setConsultaCargada] = useState<string | null>(null);
+  const loading = consultaCargada !== consulta;
+
+  const pedir = useCallback(() => api.listPostcards({
+    page,
+    limit,
+    status,
+    search: search.trim() || undefined,
+    sortBy,
+    sortDir: sortBy === 'title' ? 'asc' : 'desc',
+    userId: userIdFilter,
+  }), [page, limit, status, search, sortBy, userIdFilter]);
+
+  const aplicar = useCallback((res: Awaited<ReturnType<typeof pedir>>, clave: string) => {
     if (res.success && res.data) setData(res.data);
     else if (res.error) toast({ title: 'Error al cargar', description: res.error, variant: 'destructive' });
+    setConsultaCargada(clave);
+  }, [toast]);
 
-    setLoading(false);
+  const fetchData = useCallback(async (silent = false) => {
+    if (silent) setRefreshing(true);
+    aplicar(await pedir(), consulta);
     setRefreshing(false);
-  }, [page, limit, status, search, sortBy, userIdFilter, toast]);
+  }, [pedir, aplicar, consulta]);
 
   useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-  useEffect(() => {
-    setPage(1);
-  }, [status, search, sortBy, limit]);
+    let cancelado = false;
+    pedir().then(res => {
+      if (!cancelado) aplicar(res, consulta);
+    });
+    return () => {
+      cancelado = true;
+    };
+  }, [pedir, aplicar, consulta]);
 
   const copyToClipboard = useCallback((p: AdminPostcard) => {
     const cleanText = p.arLink.replace(/\s+/g, '').trim();

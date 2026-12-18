@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Download, ImageIcon, Video, User, Calendar } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -16,11 +16,11 @@ interface PreviewModalProps {
 }
 
 export function PreviewModal({ postcard, type, onClose, onDownload }: PreviewModalProps) {
-  const [mediaError, setMediaError] = useState(false);
-
-  useEffect(() => {
-    setMediaError(false);
-  }, [postcard?.id, type]);
+  // El fallo es de una postal y un tipo concretos: al cambiar de postal no se arrastra.
+  const claveActual = `${postcard?.id ?? ''}|${type ?? ''}`;
+  const [claveConError, setClaveConError] = useState<string | null>(null);
+  const mediaError = claveConError === claveActual;
+  const setMediaError = (fallo: boolean) => setClaveConError(fallo ? claveActual : null);
 
   const open = !!postcard && !!type;
   if (!postcard || !type) {

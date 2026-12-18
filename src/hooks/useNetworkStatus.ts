@@ -89,8 +89,9 @@ export function useNetworkStatus(): UseNetworkStatusReturn {
   }, []);
 
   useEffect(() => {
-    // Actualizar estado inicial
-    updateNetworkStatus();
+    // Estado inicial: en cuanto se monta, fuera del propio pintado (en el servidor
+    // no hay navigator, así que no puede ir en el valor inicial sin desajustar la hidratación).
+    const inicial = setTimeout(updateNetworkStatus, 0);
 
     // Escuchar cambios de conexión
     const handleOnline = () => {
@@ -195,6 +196,7 @@ export function useNetworkStatus(): UseNetworkStatusReturn {
     }
 
     return () => {
+      clearTimeout(inicial);
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
       

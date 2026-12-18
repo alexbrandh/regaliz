@@ -17,7 +17,6 @@ export default function DashboardPage() {
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
     Promise.all([api.analytics(30), api.listPostcards({ limit: 6, page: 1, sortBy: 'created_at' })])
       .then(([a, p]) => {
         if (cancelled) return;

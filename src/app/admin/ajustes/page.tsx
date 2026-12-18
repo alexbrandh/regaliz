@@ -1,18 +1,19 @@
 'use client';
 
 import { useTheme } from 'next-themes';
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { Sun, Moon, Monitor, LogOut, KeyRound, Info } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAdminAuth } from '@/lib/admin/context';
 import { cn } from '@/lib/utils';
 
+const sinSuscripcion = () => () => {};
+
 export default function SettingsPage() {
   const { theme, setTheme } = useTheme();
   const { logout } = useAdminAuth();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => setMounted(true), []);
+  // En el servidor no se sabe el tema elegido: hasta hidratar, ninguno sale activo.
+  const mounted = useSyncExternalStore(sinSuscripcion, () => true, () => false);
 
   return (
     <div className="space-y-6 max-w-3xl">
