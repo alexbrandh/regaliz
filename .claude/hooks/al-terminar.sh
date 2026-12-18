@@ -16,17 +16,19 @@ ESTADO_DIR="$(git rev-parse --git-dir 2>/dev/null)/claude-al-terminar"
 mkdir -p "$ESTADO_DIR" || exit 0
 
 # Qué ha cambiado respecto a la rama principal: commits de la rama, cambios sin
-# guardar y archivos nuevos. Solo cuenta el código.
+# guardar y archivos nuevos. Cuenta el código y la configuración que cambia el
+# resultado de las comprobaciones (tsconfig, package.json, lockfile, linter).
 PRINCIPAL="$(git symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null || echo origin/main)"
 BASE="$(git merge-base HEAD "$PRINCIPAL" 2>/dev/null || git rev-parse HEAD)"
 CAMBIADOS="$( {
   git diff --name-only "$BASE"
   git ls-files --others --exclude-standard
-} | grep -E '\.(ts|tsx|js|jsx|mjs|cjs|astro|vue|svelte)$' | sort -u )"
+} | grep -E '\.(ts|tsx|js|jsx|mjs|cjs|astro|vue|svelte)$|(^|/)(tsconfig[^/]*\.json|package\.json|pnpm-lock\.yaml|package-lock\.json|bun\.lockb|\.oxlintrc\.json|biome\.jsonc?|eslint\.config\.[a-z]+|\.eslintrc[^/]*)$' | sort -u )"
 [ -n "$CAMBIADOS" ] || exit 0
 
 # Huella del estado actual: si ya pasó con este mismo código, no se repite.
-HUELLA="$( { git rev-parse HEAD; git diff "$BASE"; printf '%s\n' "$CAMBIADOS" | xargs -r cat 2>/dev/null; } | sha256sum | cut -c1-16 )"
+HUELLA="$( { git rev-parse HEAD; git diff "$BASE"; printf '%s\n' "$CAMBIADOS" | xargs -r cat 2>/dev/null; } | git hash-object --stdin 2>/dev/null )"
+[ -n "$HUELLA" ] || HUELLA="sin-huella-$$"
 [ "$(cat "$ESTADO_DIR/ok" 2>/dev/null)" = "$HUELLA" ] && exit 0
 
 # Como mucho tres intentos seguidos sobre el mismo código; después se deja
