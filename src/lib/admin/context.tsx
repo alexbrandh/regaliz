@@ -18,13 +18,10 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const saved = getStoredPassword();
-    if (!saved) {
-      setIsBootstrapping(false);
-      return;
-    }
-    api.verify(saved).then(res => {
-      if (res.success) setIsAuthenticated(true);
-      else clearStoredPassword();
+    const comprobar = saved ? api.verify(saved) : Promise.resolve(null);
+    comprobar.then(res => {
+      if (res?.success) setIsAuthenticated(true);
+      else if (saved) clearStoredPassword();
       setIsBootstrapping(false);
     }).catch(() => {
       setIsBootstrapping(false);
